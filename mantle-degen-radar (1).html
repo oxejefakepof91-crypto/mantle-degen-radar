@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Degen Radar — where the yield is on Mantle (and what will rug you)</title>
+<meta name="description" content="A live yield scanner for Mantle. Ranks every farm by APY, then flags the traps: mercenary reward APY, IL risk, thin TVL. Real yield in green, degen bait in red.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#12081f;--panel:#1c0f2e;--panel2:#241338;--line:#3a2358;--white:#F4ECFF;--mute:#A98FC7;
+  --lime:#B4FF3D;--pink:#FF4FD8;--cyan:#39E7FF;--gold:#FFC23D;--red:#FF5470;--green:#3DFFA6;
+  --disp:"Space Grotesk",system-ui,sans-serif;--body:"Archivo",system-ui,sans-serif;--mono:"IBM Plex Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--white);font-family:var(--body);line-height:1.5;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(circle at 85% -5%,rgba(255,79,216,.16),transparent 45%),radial-gradient(circle at 0% 100%,rgba(57,231,255,.12),transparent 45%)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+
+header.hero{padding:44px 0 22px}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.eyebrow .b{width:9px;height:9px;border-radius:50%;background:var(--lime);box-shadow:0 0 9px var(--lime);animation:blink 1.1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+h1{font-family:var(--disp);font-weight:700;font-size:clamp(38px,7vw,68px);line-height:.96;letter-spacing:-.02em;margin-bottom:12px}
+h1 .z{color:var(--lime);text-shadow:3px 3px 0 var(--pink)}
+.thesis{font-family:var(--body);font-size:17px;max-width:60ch;color:var(--mute)}
+.thesis b{color:var(--white)}
+
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:22px 0 6px}
+.btn{font-family:var(--mono);font-size:13px;border:2px solid var(--line);background:var(--panel);color:var(--white);padding:9px 15px;cursor:pointer;border-radius:10px;transition:.15s}
+.btn:hover{border-color:var(--lime);color:var(--lime)}
+.btn.on{background:var(--lime);color:#14061f;border-color:var(--lime);font-weight:600}
+.blabel{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.reload{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--cyan);background:transparent;border:1px dashed var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.reload:hover{border-color:var(--cyan)}
+
+.stat3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.st{border:2px solid var(--line);border-radius:14px;background:var(--panel);padding:13px 15px}
+.st .k{font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.st .v{font-family:var(--disp);font-weight:700;font-size:24px;margin-top:3px}
+.st .v.lime{color:var(--lime)} .st .v.cyan{color:var(--cyan)} .st .v.pink{color:var(--pink)}
+
+.pools{display:grid;gap:12px;margin:8px 0 4px}
+.pool{border:2px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--panel2));padding:15px 16px;display:grid;grid-template-columns:1fr auto;gap:10px;position:relative;overflow:hidden}
+.pool::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px}
+.pool.good::before{background:var(--green)} .pool.mid::before{background:var(--gold)} .pool.risky::before{background:var(--red)}
+.pool .l .sym{font-family:var(--disp);font-weight:700;font-size:20px;letter-spacing:-.01em}
+.pool .l .proj{font-family:var(--mono);font-size:12px;color:var(--mute);margin-top:1px}
+.pool .l .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.tag{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.03em;padding:3px 9px;border-radius:20px;border:1px solid}
+.tag.base{color:var(--green);border-color:var(--green);background:rgba(61,255,166,.08)}
+.tag.reward{color:var(--gold);border-color:var(--gold);background:rgba(255,194,61,.08)}
+.tag.stable{color:var(--cyan);border-color:var(--cyan);background:rgba(57,231,255,.08)}
+.tag.il{color:var(--red);border-color:var(--red);background:rgba(255,84,112,.08)}
+.tag.thin{color:var(--pink);border-color:var(--pink);background:rgba(255,79,216,.08)}
+.tag.hot{color:var(--lime);border-color:var(--lime);background:rgba(180,255,61,.08)}
+.pool .r{text-align:right;display:flex;flex-direction:column;justify-content:center;min-width:120px}
+.pool .r .apy{font-family:var(--disp);font-weight:700;font-size:30px;line-height:1}
+.pool.good .r .apy{color:var(--green)} .pool.mid .r .apy{color:var(--gold)} .pool.risky .r .apy{color:var(--red)}
+.pool .r .apysub{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:4px}
+.pool .r .tvl{font-family:var(--mono);font-size:12px;color:var(--white);margin-top:6px}
+.verdict{grid-column:1/-1;font-family:var(--body);font-size:13.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:9px;margin-top:2px}
+.verdict b.g{color:var(--green)} .verdict b.y{color:var(--gold)} .verdict b.r{color:var(--red)}
+
+.load{font-family:var(--mono);color:var(--cyan);padding:26px;text-align:center}
+.err{font-family:var(--mono);color:var(--red);padding:18px;text-align:center;border:1px dashed var(--red);border-radius:12px}
+
+section.sec{padding:38px 0;border-top:1px solid var(--line);margin-top:22px}
+section.sec h2{font-family:var(--disp);font-weight:700;font-size:clamp(22px,4.5vw,32px);margin-bottom:8px}
+.p{font-size:16px;color:var(--mute);max-width:64ch}.p b{color:var(--white)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:18px}
+.legend .li{border-left:4px solid;padding-left:12px}
+.legend .li.g{border-color:var(--green)} .legend .li.y{border-color:var(--gold)} .legend .li.r{border-color:var(--red)}
+.legend .li .t{font-family:var(--disp);font-weight:600;font-size:16px}.legend .li p{font-size:13.5px;color:var(--mute);margin-top:3px}
+.stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:18px}
+.stack .it{border-top:2px solid var(--lime);padding-top:9px}.stack .it .c{font-family:var(--mono);font-size:11.5px;color:var(--lime);text-transform:uppercase;letter-spacing:.04em}.stack .it p{font-size:13.5px;color:var(--mute);margin-top:4px}
+footer{padding:30px 0 60px;font-family:var(--mono);font-size:11.5px;color:var(--mute)}
+footer .big{font-family:var(--disp);font-weight:700;font-size:20px;color:var(--lime);margin-bottom:10px}
+@media(max-width:600px){.pool{grid-template-columns:1fr}.pool .r{text-align:left;flex-direction:row;gap:14px;align-items:baseline}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow"><span class="b"></span> Mantle · live yields · degen radar</div>
+    <h1>Where's the <span class="z">yield</span> on Mantle rn</h1>
+    <p class="thesis">Every farm screams APY. Most of that number is bait. Degen Radar reads every Mantle pool live and splits the <b>real yield</b> from the <b>mercenary rewards that vanish</b>, then flags the traps: IL risk, thin TVL, cooling APY. Green is food. Red is a rug in a nice hat.</p>
+
+    <div class="bar">
+      <span class="blabel">filter:</span>
+      <button class="btn on" data-f="all">all</button>
+      <button class="btn" data-f="stable">stables only</button>
+      <button class="btn" data-f="real">real yield</button>
+      <button class="btn" data-f="degen">degen (high APY)</button>
+      <button class="reload" id="reload">↻ rescan</button>
+    </div>
+    <div class="stat3" id="stat3"></div>
+  </header>
+
+  <div class="pools" id="pools"><div class="load">scanning Mantle farms…</div></div>
+
+  <section class="sec">
+    <div class="eyebrow" style="color:var(--pink)">how to read it</div>
+    <h2>Not all APY is the same money</h2>
+    <p class="p">A pool's headline APY is two things stapled together. <b>Base APY</b> is real, it comes from fees and lending demand and it does not disappear. <b>Reward APY</b> is an incentive the protocol prints to pull you in, and it can go to zero the day emissions end. Radar shows the split so you know which number you are actually farming.</p>
+    <div class="legend">
+      <div class="li g"><div class="t">Green · real yield</div><p>Mostly base APY, decent TVL, stablecoin or low IL. This is food.</p></div>
+      <div class="li y"><div class="t">Gold · mercenary</div><p>Reward-heavy APY. Fine if you are fast, gone when emissions stop.</p></div>
+      <div class="li r"><div class="t">Red · degen trap</div><p>Thin TVL, high IL, or an APY that only exists on paper. Enter knowing.</p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="eyebrow" style="color:var(--cyan)">built on Mantle's agent rails</div>
+    <h2>An agent that hunts yield</h2>
+    <div class="stack">
+      <div class="it"><div class="c">ERC-8004 identity</div><p>A yield agent should carry an onchain identity, so the calls it makes are attributable and rankable.</p></div>
+      <div class="it"><div class="c">Agent skills</div><p>Scan pools, split base vs reward, score risk, each is a skill the radar runs on every rescan.</p></div>
+      <div class="it"><div class="c">x402</div><p>Higher refresh and premium yield feeds are the per-call cost an autonomous farmer pays with x402.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="big">green is food. red is a rug in a nice hat.</div>
+    <span id="asof">as of —</span> · source: DefiLlama yields (yields.llama.fi), public and client-side · Track 2, Mantle Research Challenge · @Lunekidss · not financial advice, obviously
+  </footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let POOLS=[], FILTER="all";
+const fUSD=n=>{if(n==null||isNaN(n))return"n/a";const a=Math.abs(n);if(a>=1e9)return"$"+(n/1e9).toFixed(2)+"B";if(a>=1e6)return"$"+(n/1e6).toFixed(1)+"M";if(a>=1e3)return"$"+(n/1e3).toFixed(1)+"K";return"$"+n.toFixed(0);};
+const fPct=n=>n==null||isNaN(n)?"n/a":(n>=100?n.toFixed(0):n.toFixed(2))+"%";
+
+function classify(p){
+  const apy=p.apy||0, base=p.apyBase!=null?p.apyBase:null, rew=p.apyReward!=null?p.apyReward:0;
+  const tvl=p.tvlUsd||0, il=(p.ilRisk==="yes"), stable=p.stablecoin===true;
+  const rewardShare = apy>0 ? (rew/apy) : 0;
+  const thin = tvl<50000;
+  const trend = p.apyPct7D; // change in APY over 7d (percentage points)
+  let cls="good", why=[];
+  if(thin || il || apy>400){cls="risky";}
+  else if(rewardShare>0.6 || (!stable && apy>60)){cls="mid";}
+  else {cls="good";}
+  return {apy,base,rew,tvl,il,stable,rewardShare,thin,trend,cls};
+}
+function verdictText(c){
+  if(c.cls==="risky"){
+    if(c.thin) return `thin TVL (${fUSD(c.tvl)}). one whale exit and this APY is gone. <b class="r">degen trap</b>.`;
+    if(c.il) return `impermanent-loss exposure. the APY has to beat your IL before you make a cent. <b class="r">know the risk</b>.`;
+    return `APY this high is almost always emissions or a mispricing. <b class="r">treat as bait</b>.`;
+  }
+  if(c.cls==="mid"){
+    if(c.rewardShare>0.6) return `${Math.round(c.rewardShare*100)}% of this APY is reward emissions, not fees. <b class="y">mercenary</b> — good while it lasts.`;
+    return `decent yield but volatile exposure. <b class="y">size it accordingly</b>.`;
+  }
+  return `mostly base yield${c.stable?", stablecoin":""}, ${fUSD(c.tvl)} TVL. <b class="g">this is real</b>.`;
+}
+
+function render(){
+  const box=$("pools");
+  let list=[...POOLS];
+  if(FILTER==="stable")list=list.filter(p=>p._c.stable);
+  else if(FILTER==="real")list=list.filter(p=>p._c.cls==="good");
+  else if(FILTER==="degen")list=list.filter(p=>p._c.apy>=40);
+  list.sort((a,b)=>b.apy-a.apy);
+  list=list.slice(0,40);
+  if(!list.length){box.innerHTML='<div class="err">no pools matched. hit rescan or widen the filter.</div>';return;}
+  box.innerHTML=list.map(p=>{
+    const c=p._c;
+    const tags=[];
+    if(c.base!=null && c.base>=(c.apy*0.5)) tags.push('<span class="tag base">base '+fPct(c.base)+'</span>');
+    if(c.rew>0.5) tags.push('<span class="tag reward">reward '+fPct(c.rew)+'</span>');
+    if(c.stable) tags.push('<span class="tag stable">stablecoin</span>');
+    if(c.il) tags.push('<span class="tag il">IL risk</span>');
+    if(c.thin) tags.push('<span class="tag thin">thin TVL</span>');
+    if(c.trend!=null && c.trend>3) tags.push('<span class="tag hot">APY rising</span>');
+    return `<div class="pool ${c.cls}">
+      <div class="l"><div class="sym">${(p.symbol||"?").slice(0,28)}</div>
+        <div class="proj">${p.project||"—"}${p.poolMeta?" · "+p.poolMeta:""}</div>
+        <div class="tags">${tags.join("")}</div></div>
+      <div class="r"><div class="apy">${fPct(c.apy)}</div><div class="apysub">total APY</div><div class="tvl">TVL ${fUSD(c.tvl)}</div></div>
+      <div class="verdict">${verdictText(c)}</div>
+    </div>`;}).join("");
+}
+
+function stats(){
+  const n=POOLS.length;
+  const best=POOLS.reduce((m,p)=>p.apy>(m?.apy||0)?p:m,null);
+  const realCount=POOLS.filter(p=>p._c.cls==="good").length;
+  $("stat3").innerHTML=
+    `<div class="st"><div class="k">Mantle pools</div><div class="v cyan">${n||"n/a"}</div></div>`+
+    `<div class="st"><div class="k">top APY</div><div class="v lime">${best?fPct(best.apy):"n/a"}</div></div>`+
+    `<div class="st"><div class="k">real-yield pools</div><div class="v pink">${realCount}</div></div>`;
+}
+
+async function load(){
+  const box=$("pools");box.innerHTML='<div class="load">scanning Mantle farms…</div>';
+  $("reload").textContent="↻ …";
+  try{
+    const r=await fetch("https://yields.llama.fi/pools");
+    if(!r.ok)throw new Error("yields "+r.status);
+    const d=await r.json();
+    const arr=(d.data||d||[]).filter(p=>p.chain==="Mantle" && (p.tvlUsd||0)>=1000 && p.apy!=null);
+    POOLS=arr.map(p=>({...p,_c:classify(p)}));
+    if(!POOLS.length){box.innerHTML='<div class="err">no Mantle pools returned right now. the yields feed may be warming up — hit rescan.</div>';$("reload").textContent="↻ rescan";stats();return;}
+    stats();render();
+    $("asof").textContent="as of "+new Date().toISOString().slice(0,16).replace("T"," ")+" UTC";
+  }catch(e){
+    box.innerHTML='<div class="err">could not reach the yields feed ('+(e.message||e)+'). hit rescan in a moment.</div>';
+  }
+  $("reload").textContent="↻ rescan";
+}
+document.querySelectorAll('.btn[data-f]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.btn[data-f]').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  FILTER=b.dataset.f;render();
+}));
+$("reload").addEventListener("click",load);
+load();
+</script>
+</body>
+</html>
